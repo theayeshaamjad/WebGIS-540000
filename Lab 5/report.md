@@ -1,336 +1,317 @@
-﻿# Web GIS Laboratory 5
+﻿# Web GIS Laboratory 5  
 ## A Spatial API: Querying and Collecting Data with GeoDjango
 
-**Course:** Web GIS Laboratory  
+**Student:** Ayesha Amjad  
 **Programme:** MS Remote Sensing and GIS  
 **Institute:** Institute of Geographical Information Systems (IGIS), NUST  
-**Submitted to:** Dr. Shahid Nawaz Khan  
-**Submitted by:** Ayesha Amjad  
-**CMS ID:** 540000  
-
-**GitHub Repository:** [WebGIS-540000](https://github.com/theayeshaamjad/WebGIS-540000)  
-**Lab 5 Folder:** [View Lab 5 on GitHub](https://github.com/theayeshaamjad/WebGIS-540000/tree/main/Lab%205)
+**Instructor:** Dr. Shahid Nawaz Khan  
 
 ---
 
-## Objective
+## 1. Introduction and Objectives
 
-The objective of this lab was to develop a spatial API using Django REST Framework, GeoDjango and PostGIS, and integrate it with an interactive Leaflet map. The implementation includes spatial and attribute filtering, a facility model, validation of incoming GeoJSON points, and interactive data collection through the map.
+The objective of this laboratory was to develop a read-and-write spatial API using GeoDjango, Django REST Framework (DRF), and PostGIS. The work extended the previous Lab 4 project by introducing API-based access to district data, spatial and attribute filtering, a new facility model, server-side validation, and an interactive Leaflet map.
 
-The lab also demonstrates how server-side spatial queries can reduce unnecessary data transfer and improve the efficiency of web-based GIS applications.
+The main objectives were to:
 
----
+- Create a GeoJSON API for district data.
+- Retrieve only the districts visible within the current map extent.
+- Measure the reduction in data transferred at different map scales.
+- Create and manage facility point features using GeoDjango.
+- Validate incoming facility locations using PostGIS.
+- Add facilities through an interactive Leaflet interface.
+- Implement CSRF protection and safe display of user-entered text.
+- Search for facilities within a 25 km distance.
 
-## Checkpoint 1 — Django Project Setup and Environment
+## 2. Checkpoint 1 — Project Setup and Environment
 
-![Checkpoint 1a — Django project and environment setup](screenshots/CP%201%20a.png)
+The Lab 5 project was created from the existing Lab 4 project, retaining the same PostgreSQL/PostGIS database and district dataset. A separate Python virtual environment was configured, and the required API libraries were installed.
 
-*Figure 1.1: Django project setup and environment verification.*
+The database was checked to confirm that it contained **160 district records**.
 
-![Checkpoint 1b — Installed software and package versions](screenshots/CP%201%20b.png)
+The following packages were installed:
 
-*Figure 1.2: Software and package version verification.*
+| Package | Version |
+|---|---:|
+| Django | 6.1.2 |
+| Django REST Framework | 3.18.3 |
+| djangorestframework-gis | 1.3.0 |
+| django-filter | 26.2 |
+| psycopg | 3.3.6 |
+| psycopg-binary | 3.3.6 |
+| asgiref | 3.13.0 |
+| sqlparse | 0.6.0 |
+| tzdata | 2026.5 |
+| pypdf | 7.2.0 |
 
-The Lab 5 project was prepared using the existing GeoDjango project and PostGIS database from Lab 4. A separate project environment was used, and the required API libraries were installed.
+**Additional environment details:** Python 3.13.9, PostgreSQL 18, PostGIS 3.6.0, and GDAL 3.13.3.
 
-The installed libraries include Django REST Framework, Django REST Framework GIS and Django Filter.
+The Django project check also completed successfully:
 
-The database connection and district records were verified before proceeding.
+`System check identified no issues (0 silenced).`
 
-**District count:** 160 records.
+### Screenshot 1.1 — Python Environment and Installed Packages
+**File:** `screenshots/CP 1 a.png`
 
-### Installed Python packages
+### Screenshot 1.2 — District Database Count and Project Setup
+**File:** `screenshots/CP 1 b.png`
 
-The following packages were recorded in `requirements.txt`:
+## 3. Checkpoint 2 — First Spatial API
 
-```text
-asgiref==3.13.0
-Django==6.1.2
-django-filter==26.2
-djangorestframework==3.18.3
-djangorestframework-gis==1.3.0
-psycopg==3.3.6
-psycopg-binary==3.3.6
-pypdf==7.2.0
-sqlparse==0.6.0
-tzdata==2026.5
-```
+Django REST Framework and its GIS extension were enabled in the project. A `DistrictSerializer` was created using `GeoFeatureModelSerializer` to convert district records into GeoJSON features.
 
----
+A read-only `DistrictViewSet` was implemented and registered through a DRF router. This provided API endpoints for the district collection and individual district records.
 
-## Checkpoint 2 — First Spatial API
+The API was tested through the following endpoints:
 
-![Checkpoint 2 — Django REST Framework API root](screenshots/CP%202%20api%20root.png)
+- `/api/` — displays the available API endpoints.
+- `/api/districts/` — returns the district GeoJSON FeatureCollection.
+- `/api/districts/ID/` — returns an individual district.
+- `/api/districts/?format=json` — returns the district data in JSON format.
 
-*Figure 2.1: API root displaying the available API endpoints.*
+The API successfully exposed all **160 districts** from the existing database.
 
-![Checkpoint 2 — Individual district GeoJSON response](screenshots/CP%202%20district%201.png)
+### Screenshot 2.1 — Django REST Framework API Root
+**File:** `screenshots/CP 2 api root.png`
 
-*Figure 2.2: Individual district returned through the browsable API.*
+### Screenshot 2.2 — Individual District in the Browsable API
+**File:** `screenshots/CP 2 district 1.png`
 
-![Checkpoint 2 — JSON response size](screenshots/CP%202%20size%20json.png)
+### Screenshot 2.3 — District JSON Response and Network Size
+**File:** `screenshots/CP 2 size json.png`
 
-*Figure 2.3: District API response size in the browser.*
+## 4. Checkpoint 3 — Spatial Filtering and Loading Data by Map View
 
-Django REST Framework was integrated into the project to expose the existing `District` model through a GeoJSON API.
+Spatial and attribute filtering were added to the district API using `InBBoxFilter` and `DjangoFilterBackend`.
 
-A `DistrictSerializer` was created using `GeoFeatureModelSerializer`, while a read-only viewset provided access to district records.
+Two types of filtering were implemented:
 
-A router was configured to generate the API URLs.
+- **Bounding-box filtering:** retrieves districts intersecting the visible map extent through the `in_bbox` parameter.
+- **Attribute filtering:** retrieves districts based on their province through the `province` parameter.
 
-The following endpoints were tested:
+For example:
 
-- `/api/` — API root.
-- `/api/districts/` — District GeoJSON collection.
-- `/api/districts/ID/` — Individual district feature.
-- `/api/districts/?format=json` — District data in JSON format.
+- `/api/districts/?province=Sindh`
+- `/api/districts/?in_bbox=74.0,31.2,74.7,31.8`
 
-The API successfully returned the district records from PostGIS.
+The Leaflet map was modified to request only the districts within its current visible extent. The `moveend` event triggers a new request after panning or zooming. An `AbortController` cancels an unfinished previous request to prevent outdated results from replacing the latest map view.
 
----
+### 4.1 Measurement Results
 
-## Checkpoint 3 — Spatial and Attribute Filtering
-
-![Checkpoint 3 — Map at zoom level 6](screenshots/CP%203%20zoom%206.png)
-
-*Figure 3.1: District features requested at zoom level 6.*
-
-![Checkpoint 3 — Map at zoom level 9](screenshots/CP%203%20zoom%209.png)
-
-*Figure 3.2: District features requested at zoom level 9.*
-
-![Checkpoint 3 — Map at zoom level 11](screenshots/CP%203%20zoom%2011.png)
-
-*Figure 3.3: District features requested at zoom level 11.*
-
-Spatial filtering was implemented using `InBBoxFilter`, allowing the API to return only districts intersecting the current map extent.
-
-Attribute filtering was implemented using `DjangoFilterBackend`, allowing users to request districts by province.
-
-The following requests were tested:
-
-```text
-/api/districts/?province=Sindh
-
-/api/districts/?in_bbox=74.0,31.2,74.7,31.8
-```
-
-The Leaflet map was updated to request district data according to the current map bounds. The `moveend` event triggers a new request after panning or zooming, while `AbortController` cancels an outdated request if a newer one is initiated.
-
-### Part 3 — Measurement Table
+The response size and number of districts were recorded at different map scales, with the browser Network tab used to measure the transferred data.
 
 | Map view | Districts returned | Response size |
 |---|---:|---:|
-| Full dataset | 160 | [Enter measured size] |
-| Initial map view — Islamabad, zoom 9 | [Enter count] | [Enter size] |
-| Zoomed out — zoom 6 | [Enter count] | [Enter size] |
-| Zoomed in — Lahore, zoom 11 | [Enter count] | [Enter size] |
+| Complete dataset | 160 | 935 KB |
+| Islamabad at zoom level 9 | 28 | 139 KB |
+| Zoomed out at zoom level 6 | 142 | 820 KB |
+| Lahore at zoom level 11 | 3 | 20.3 KB |
 
-*Note: Enter the actual district counts and response sizes recorded in your browser Network panel. Use consistent units (KB or MB).*
+### 4.2 Interpretation
 
-The results demonstrate that loading by view reduces unnecessary data transfer when only a small geographical area is displayed. At smaller scales, more districts are visible, so the reduction is less significant.
+The results demonstrate that loading data by map extent reduces unnecessary data transfer, particularly when viewing a smaller geographic area.
 
----
+At zoom level 9, only 28 of the 160 districts were returned, reducing the response from 935 KB to 139 KB. At zoom level 11, only 3 districts were returned, requiring 20.3 KB.
 
-## Checkpoint 4 — Facility Model and Django Admin
+At zoom level 6, however, 142 districts were visible, so the reduction was relatively small compared with the complete dataset. This is because the map displayed a much larger geographic area.
 
-![Checkpoint 4 — Facilities in Django Admin](screenshots/CP4%20Facilities%20Admin.png)
+### Screenshot 3.1 — Districts at Zoom Level 6
+**File:** `screenshots/CP 3 zoom 6.png`
 
-*Figure 4.1: Facility records displayed in Django Admin.*
+### Screenshot 3.2 — Districts at Zoom Level 9
+**File:** `screenshots/CP 3 zoom 9.png`
 
-![Checkpoint 4 — Facility geometry and spatial index](screenshots/CP4%20SQL%20Geometry.png)
+### Screenshot 3.3 — Districts at Zoom Level 11
+**File:** `screenshots/CP 3 zoom 11.png`
 
-*Figure 4.2: SQL output showing the facility geometry column and spatial index.*
+## 5. Checkpoint 4 — Facility Model and Django Admin
 
-A new Django application named `facilities` was created to manage point-based geographic features.
+A new Django application named `facilities` was created to store point-based facility information.
 
-The `Facility` model includes the following fields:
+The `Facility` model contains the following fields:
 
-- `name` — Facility name.
-- `kind` — Facility category.
-- `added` — Automatically recorded creation date and time.
-- `geom` — Point geometry stored in EPSG:4326.
+- `name` — name of the facility.
+- `kind` — facility category.
+- `added` — automatically recorded creation date and time.
+- `geom` — geographic point geometry with SRID 4326.
 
-The available facility categories are School, Health Facility, Water Point and Other.
+Four facility categories were defined: school, health, water, and other.
 
-The model was registered in Django Admin using `GISModelAdmin`, allowing spatial points to be added and managed through the administration interface.
+The model was registered in Django Admin using `GISModelAdmin`, allowing facilities to be added and positioned interactively on a map.
 
-The generated SQL was inspected to verify the geometry column and its spatial index.
+The database migration generated a spatial geometry column and a spatial index for the facility geometry. The migration was applied successfully, and facilities were added through the administration interface.
 
----
+### Screenshot 4.1 — Facility Records in Django Admin
+**File:** `screenshots/CP4 Facilities Admin.png`
 
-## Checkpoint 5 — Spatial API and Data Validation
+### Screenshot 4.2 — Facility Geometry and Spatial Index in SQL
+**File:** `screenshots/CP4 SQL Geometry.png`
 
-![Checkpoint 5 — Successful facility POST request](screenshots/CP5%20Valid%20POST.png)
+## 6. Checkpoint 5 — Spatial API and Server-Side Validation
 
-*Figure 5.1: Successful POST request creating a new facility.*
+A `FacilitySerializer` was developed using `GeoFeatureModelSerializer` to exchange facility information in GeoJSON format.
 
-![Checkpoint 5 — Invalid facility category](screenshots/CP5%20Invalid%20Kind.png)
+A spatial lookup was implemented to determine the district containing each facility. The district is calculated dynamically through the PostGIS spatial lookup `geom__contains`, rather than being stored as a separate field.
 
-*Figure 5.2: Validation response for an unsupported facility category.*
+Server-side geometry validation was also implemented. A point is accepted only if it falls within a district of Pakistan.
 
-![Checkpoint 5 — Point outside Pakistan](screenshots/CP5%20Invalid%20Sea%20Point.png)
+The facility API was registered at:
 
-*Figure 5.3: Rejection of a point located outside Pakistan's districts.*
+`/api/facilities/`
 
-![Checkpoint 5 — Reversed coordinates](screenshots/CP5%20Reversed%20Coordinates.png)
+A valid GeoJSON POST request was tested using the NUST location:
 
-*Figure 5.4: Rejection of incorrectly ordered GeoJSON coordinates.*
+- **Name:** IGIS, NUST
+- **Kind:** school
+- **Coordinates:** [72.9906, 33.6423]
 
-A `FacilitySerializer` was implemented to convert facility records into GeoJSON and validate incoming points.
+The API returned **HTTP 201 Created**, and the response identified the district as Islamabad.
 
-The serializer uses a spatial containment query to determine which district contains each facility. The district name is returned through a calculated field rather than being stored separately.
+### 6.1 Validation Tests
 
-The geometry validation checks whether an incoming point falls inside any district of Pakistan. Invalid points are rejected before being saved.
+Three invalid submissions were tested:
 
-A `ModelViewSet` was configured to support GET and POST requests. PUT, PATCH and DELETE methods were restricted to prevent unauthorized modification or deletion through the public API.
+| Test | Input | Result |
+|---|---|---|
+| Point in the sea | `[64.0, 23.0]` | Rejected because the point is outside Pakistan's districts. |
+| Invalid facility category | `kind: "castle"` | Rejected because the category is not among the permitted choices. |
+| Reversed coordinates | `[33.6423, 72.9906]` | Rejected because the resulting point does not fall inside a district. |
 
-### Validation tests
+The geometry validation error for points outside all districts was:
 
-The following tests were performed:
+`This point is not inside any district of Pakistan.`
 
-| Test | Expected result |
-|---|---|
-| Valid facility inside Pakistan | HTTP 201 Created |
-| Point in the Arabian Sea | Rejected because it is outside all districts |
-| Invalid facility kind (`castle`) | Rejected by category validation |
-| Reversed latitude and longitude | Rejected because the point is outside the district boundaries |
+The tests demonstrate that the server validates incoming data before saving it to the database. This prevents invalid geographic locations and unsupported facility categories from being stored.
 
-**Actual API error messages:** The corresponding validation responses are documented in the screenshots above. The exact response text can be transcribed here if required by the instructor.
+### Screenshot 5.1 — Successful Facility POST Request
+**File:** `screenshots/CP5 Valid POST.png`
 
----
+### Screenshot 5.2 — Invalid Facility Category
+**File:** `screenshots/CP5 Invalid Kind.png`
 
-## Checkpoint 6 — Interactive Facility Collection
+### Screenshot 5.3 — Point Outside Pakistan
+**File:** `screenshots/CP5 Invalid Sea Point.png`
 
-![Checkpoint 6 — Interactive facility addition form](screenshots/CP6%20Add%20Form.png)
+### Screenshot 5.4 — Reversed Coordinate Order
+**File:** `screenshots/CP5 Reversed Coordinates.png`
 
-*Figure 6.1: Leaflet map displaying the interactive facility addition form.*
+## 7. Checkpoint 6 — Interactive Facility Collection Using Leaflet
 
-The Leaflet map was extended to support interactive facility collection.
+The Leaflet map was extended to display facility points retrieved from the facility API and allow users to add new facilities by clicking on the map.
 
-Users can select the Add a Facility mode, click a location on the map, enter a facility name and category, and submit the information to the API.
+The interface provides three modes:
 
-The form sends a GeoJSON Feature through a POST request. The request includes the CSRF token in the `X-CSRFToken` header.
+- **Look:** displays district boundaries and existing facilities.
+- **Add a facility:** opens a form to enter a facility name and category at the clicked location.
+- **Find within 25 km:** provides the distance-search functionality implemented in Part 7.
 
-After a successful response, the newly created facility is added to the map without requiring a full page reload.
+The add form sends a GeoJSON POST request to the facility API. Coordinates are sent in GeoJSON order, `[longitude, latitude]`, and rounded to five decimal places.
 
-### Part 6.4 — Security and validation tests
+### 7.1 Security and Validation Tests
 
-The following four experiments were specified in the lab:
+The following tests were performed as part of the map-based collection exercise:
 
-1. **Adding a facility in the Arabian Sea:** The server-side geometry validation should reject a point outside Pakistan's districts.
-2. **Testing an HTML/JavaScript facility name:** A name containing an HTML image tag with an `onerror` event is used to test whether user input is safely displayed.
-3. **Testing without HTML escaping:** Removing `escapeHtml()` allows unsafe user input to be interpreted as HTML, demonstrating a potential cross-site scripting vulnerability. The escaping function must be restored after testing.
-4. **Testing CSRF protection:** After logging into Django Admin in the same browser, the map's POST request should include a valid CSRF token. Removing the `X-CSRFToken` header should cause the authenticated request to fail CSRF validation.
+1. **Adding a facility in the Arabian Sea:** the server-side spatial validation rejects the point because it does not fall within any district of Pakistan.
 
-These tests demonstrate the importance of server-side validation, safe rendering of user input and CSRF protection when collecting geographic data through a web application.
+2. **Displaying a name containing HTML:** a facility name containing `<img src=x onerror=alert(1)>` is displayed as text when `escapeHtml()` is applied.
 
-*Note: Record the exact observed browser/API result for each experiment if it differs from the expected behaviour described above.*
+3. **Testing without HTML escaping:** removing `escapeHtml()` allows the browser to interpret the user-entered value as HTML. This demonstrates a cross-site scripting (XSS) vulnerability. The escaping function was restored after the test.
 
----
+4. **Testing CSRF protection:** after logging in to Django Admin in the same browser, the map submission works when the `X-CSRFToken` header is included. Removing this header causes the authenticated POST request to fail CSRF validation. The header was restored.
 
-## Checkpoint 7 — Distance-Based Facility Search (Bonus)
+The map also uses `.textContent` to display error messages safely and `bubblingMouseEvents: false` to prevent clicks on facility markers from triggering the map's add-facility click handler.
 
-![Checkpoint 7 — Facilities within a 25 km radius](screenshots/CP7%2025km%20Search.png)
+### Screenshot 6.1 — Interactive Facility Addition Form
+**File:** `screenshots/CP6 Add Form.png`
 
-*Figure 7.1: Interactive search identifying facilities within a 25 km radius.*
+## 8. Checkpoint 7 — Finding Facilities Within 25 km
 
-The extension exercise implemented distance-based spatial filtering using `DistanceToPointFilter`.
+The distance-filtering extension was implemented using `DistanceToPointFilter` in the facility viewset.
 
-The API was configured to accept a distance and a geographic reference point. The distance was specified in metres using `distance_filter_convert_meters = True`.
+The API uses the following request:
 
-The following request was used to identify facilities within 25 km of NUST:
+`/api/facilities/?dist=25000&point=72.9906,33.6423`
 
-```text
-/api/facilities/?dist=25000&point=72.9906,33.6423
-```
+The distance is specified in metres, and `distance_filter_convert_meters = True` ensures that the search uses metres rather than geographic degrees.
 
-The Leaflet map was also extended with a Find within 25 km mode. When a user clicks the map, a 25 km radius is displayed and the API returns the facilities located within that distance.
+The Leaflet map was also updated so that selecting **Find within 25 km** and clicking a location draws a 25 km radius and displays the facilities returned by the API.
 
-**Observed result:** 11 facilities were identified within the 25 km search radius.
+The test around NUST returned **11 facilities within 25 km**. The map displayed the search radius and listed the matching facility names.
 
----
+### Screenshot 7.1 — Facility Search Within 25 km of NUST
+**File:** `screenshots/CP7 25km Search.png`
 
-## Answers to the Six Lab Questions
+## 9. Answers to Laboratory Questions
 
 ### Question 1
-
 **From your Part 3 table: why does loading by view save so much at zoom 9 and so little at zoom 6? What would help at the scale of the whole country?**
 
-At zoom 9, the map displays a relatively small geographical area, so only a fraction of the 160 districts needs to be requested. This significantly reduces the amount of data transferred.
+At zoom level 9, the map displays a relatively small area around Islamabad, so only 28 of the 160 districts are requested. This reduces the response size from 935 KB to 139 KB. At zoom level 6, a much larger area is visible and 142 districts are returned, so the reduction is much smaller.
 
-At zoom 6, a much larger area is visible, meaning that most districts are still required. Consequently, the reduction in data transfer is smaller.
-
-At the national scale, vector tiles and generalized geometries at different zoom levels would improve performance by reducing the amount of detail transferred and displayed.
+At the scale of the whole country, vector tiles or generalized datasets would help. They provide simplified geographic features at smaller scales and avoid repeatedly transferring detailed geometries that are not necessary for a country-wide view.
 
 ### Question 2
+**The facility’s district is worked out each time it is sent, instead of being stored. Give one advantage and one cost.**
 
-**The facility's district is worked out each time it is sent, instead of being stored. Give one advantage and one cost.**
+The main advantage is that the district information remains accurate if district boundaries change because the spatial relationship is calculated dynamically using PostGIS. It also avoids storing duplicate district information in the facility table.
 
-The main advantage is that the district assignment is calculated using the current administrative boundaries, preventing outdated district information if boundaries change.
-
-The cost is additional spatial database processing because the containment query must be performed whenever the facility is serialized.
+The cost is additional spatial-query processing whenever facility data is retrieved, which may increase response time when many facilities are requested.
 
 ### Question 3
-
 **The map already stops you clicking in the sea, so why must the server check the point as well?**
 
-Client-side validation can be bypassed because users can modify browser code or send requests directly to the API.
-
-Server-side validation ensures that invalid geographic points cannot be saved, regardless of how the request is submitted.
+Client-side restrictions can be bypassed by sending requests directly to the API or modifying browser code. Therefore, the server must independently validate every incoming point before saving it. Server-side validation ensures that invalid locations cannot enter the database, regardless of how the request is submitted.
 
 ### Question 4
-
 **Why did posting fail only after you logged in to the admin?**
 
-Django's CSRF protection checks authenticated requests that use unsafe HTTP methods such as POST.
-
-After logging into Django Admin, the browser sends the authentication session cookie. Django therefore requires a valid CSRF token with the POST request. Without the token, the request is rejected.
+Django REST Framework uses session authentication and enforces CSRF protection for authenticated requests. Logging in to Django Admin creates an authenticated session in the browser. Consequently, POST requests must include a valid CSRF token in the `X-CSRFToken` header. Without that token, Django rejects the request.
 
 ### Question 5
-
 **What happened in step 3 of Part 6.4, and who would it affect on a real site?**
 
-When `escapeHtml()` was removed, user-provided HTML could be interpreted by the browser instead of being displayed as plain text.
+When `escapeHtml()` was removed from the facility popup, the browser could interpret user-entered HTML as actual markup instead of displaying it as plain text. The test input containing an image element and an event handler demonstrated a cross-site scripting (XSS) vulnerability.
 
-This creates a cross-site scripting (XSS) vulnerability. On a real website, it could affect other users who view the malicious facility popup, potentially allowing injected scripts to execute in their browsers.
+On a real website, this could affect other users who view the malicious facility popup. It could allow injected scripts to execute in their browsers, potentially exposing session-related information or performing unwanted actions. Escaping user input prevents it from being interpreted as executable HTML.
 
 ### Question 6
-
 **What must exist before this API can safely allow DELETE?**
 
-Authentication and authorization must be implemented so that only permitted users can delete facility records.
+The API must have an authentication system and appropriate authorization permissions so that only logged-in users with the required privileges can delete records. CSRF protection must also be enforced for authenticated session-based requests. Without these controls, any visitor could potentially delete facilities submitted by other users.
 
-The API should enforce appropriate permissions, ensuring that ordinary visitors cannot delete data submitted by other users. CSRF protection should also be maintained for authenticated browser requests.
+## 10. Software and Environment Summary
 
----
-
-## Software Versions
-
-| Software | Verified version |
+| Component | Version / Configuration |
 |---|---|
 | Python | 3.13.9 |
 | Django | 6.1.2 |
 | Django REST Framework | 3.18.3 |
-| Django Filter | 26.2 |
-| Django REST Framework GIS | 1.3.0 |
+| djangorestframework-gis | 1.3.0 |
+| django-filter | 26.2 |
 | PostgreSQL | 18 |
 | PostGIS | 3.6.0 |
 | GDAL | 3.13.3 |
-| GEOS | 3.15.0-CAPI-1.21.0 |
+| Database | webgis |
+| Spatial reference system | EPSG:4326 |
+| Map library | Leaflet 1.9.4 |
 
----
+## 11. Conclusion
 
-## Conclusion
+The laboratory successfully extended the Lab 4 Web GIS project into a spatial application with both read and write capabilities.
 
-This lab demonstrates the development of a spatial API using Django REST Framework, GeoDjango and PostGIS, integrated with an interactive Leaflet map.
+The district API provided GeoJSON data with bounding-box and attribute filtering. Loading districts by map extent reduced unnecessary data transfer, with the strongest reduction observed at zoom level 11, where only 3 districts and 20.3 KB were returned compared with the complete dataset of 160 districts and 935 KB.
 
-District data was exposed through GeoJSON endpoints and optimized using spatial and attribute filtering. A separate facility model was implemented to support point-based data collection, spatial validation and district identification.
+The facility model and API enabled users to add point features while ensuring that incoming locations and facility categories were validated. The interactive Leaflet map integrated facility display, data collection, CSRF protection, and safe handling of user-entered text.
 
-The interactive map allows users to add facilities through POST requests while applying CSRF protection and safe HTML rendering. The optional distance-based search further demonstrates how PostGIS can perform efficient spatial queries.
+Finally, the 25 km distance filter successfully identified 11 facilities around NUST. Overall, the laboratory demonstrated how Django REST Framework, GeoDjango, PostGIS, and Leaflet can be integrated to develop a functional spatial data collection and querying application.
 
-Overall, the project demonstrates how a database-backed web GIS can support spatial data visualization, querying and collection through a structured API.
+## 12. GitHub Submission
 
----
+**Repository:**  
+https://github.com/theayeshaamjad/WebGIS-540000
 
+**Lab 5 folder:**  
+https://github.com/theayeshaamjad/WebGIS-540000/tree/main/Lab%205
 
+**Report:**  
+https://github.com/theayeshaamjad/WebGIS-540000/blob/main/Lab%205/report.md
