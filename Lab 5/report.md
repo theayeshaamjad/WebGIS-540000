@@ -1,22 +1,22 @@
-﻿# Web GIS Laboratory 5  
+﻿# Web GIS Laboratory 5
 ## A Spatial API: Querying and Collecting Data with GeoDjango
 
 **Student:** Ayesha Amjad  
 **Programme:** MS Remote Sensing and GIS  
 **Institute:** Institute of Geographical Information Systems (IGIS), NUST  
-**Instructor:** Dr. Shahid Nawaz Khan  
+**Instructor:** Dr. Shahid Nawaz Khan
 
 ---
 
 ## 1. Introduction and Objectives
 
-The objective of this laboratory was to develop a read-and-write spatial API using GeoDjango, Django REST Framework (DRF), and PostGIS. The work extended the previous Lab 4 project by introducing API-based access to district data, spatial and attribute filtering, a new facility model, server-side validation, and an interactive Leaflet map.
+The objective of this laboratory was to develop a read-and-write spatial API using GeoDjango, Django REST Framework (DRF), and PostGIS. The work extended the previous Lab 4 project by introducing API-based access to district data, spatial and attribute filtering, a facility model, server-side validation, and an interactive Leaflet map.
 
 The main objectives were to:
 
 - Create a GeoJSON API for district data.
-- Retrieve only the districts visible within the current map extent.
-- Measure the reduction in data transferred at different map scales.
+- Retrieve districts within the current map extent.
+- Measure data-transfer reduction at different map scales.
 - Create and manage facility point features using GeoDjango.
 - Validate incoming facility locations using PostGIS.
 - Add facilities through an interactive Leaflet interface.
@@ -25,11 +25,9 @@ The main objectives were to:
 
 ## 2. Checkpoint 1 — Project Setup and Environment
 
-The Lab 5 project was created from the existing Lab 4 project, retaining the same PostgreSQL/PostGIS database and district dataset. A separate Python virtual environment was configured, and the required API libraries were installed.
+The Lab 5 project was created from the existing Lab 4 project, retaining the PostgreSQL/PostGIS database and district dataset. A separate Python virtual environment was configured, and the required API libraries were installed.
 
-The database was checked to confirm that it contained **160 district records**.
-
-The following packages were installed:
+The database contained **160 district records**.
 
 | Package | Version |
 |---|---:|
@@ -46,15 +44,17 @@ The following packages were installed:
 
 **Additional environment details:** Python 3.13.9, PostgreSQL 18, PostGIS 3.6.0, and GDAL 3.13.3.
 
-The Django project check also completed successfully:
+The Django project check completed successfully:
 
 `System check identified no issues (0 silenced).`
 
-### Screenshot 1.1 — Python Environment and Installed Packages
-**File:** `screenshots/CP 1 a.png`
+### Figure 1.1 — Python Environment and Installed Packages
 
-### Screenshot 1.2 — District Database Count and Project Setup
-**File:** `screenshots/CP 1 b.png`
+![Figure 1.1 — Python Environment and Installed Packages](<screenshots/CP 1 a.png>)
+
+### Figure 1.2 — District Database Count and Project Setup
+
+![Figure 1.2 — District Database Count and Project Setup](<screenshots/CP 1 b.png>)
 
 ## 3. Checkpoint 2 — First Spatial API
 
@@ -69,16 +69,19 @@ The API was tested through the following endpoints:
 - `/api/districts/ID/` — returns an individual district.
 - `/api/districts/?format=json` — returns the district data in JSON format.
 
-The API successfully exposed all **160 districts** from the existing database.
+The API successfully exposed all **160 districts** from the database.
 
-### Screenshot 2.1 — Django REST Framework API Root
-**File:** `screenshots/CP 2 api root.png`
+### Figure 2.1 — Django REST Framework API Root
 
-### Screenshot 2.2 — Individual District in the Browsable API
-**File:** `screenshots/CP 2 district 1.png`
+![Figure 2.1 — Django REST Framework API Root](<screenshots/CP 2 api root.png>)
 
-### Screenshot 2.3 — District JSON Response and Network Size
-**File:** `screenshots/CP 2 size json.png`
+### Figure 2.2 — Individual District in the Browsable API
+
+![Figure 2.2 — Individual District in the Browsable API](<screenshots/CP 2 district 1.png>)
+
+### Figure 2.3 — District JSON Response and Network Size
+
+![Figure 2.3 — District JSON Response and Network Size](<screenshots/CP 2 size json.png>)
 
 ## 4. Checkpoint 3 — Spatial Filtering and Loading Data by Map View
 
@@ -89,7 +92,7 @@ Two types of filtering were implemented:
 - **Bounding-box filtering:** retrieves districts intersecting the visible map extent through the `in_bbox` parameter.
 - **Attribute filtering:** retrieves districts based on their province through the `province` parameter.
 
-For example:
+Example requests:
 
 - `/api/districts/?province=Sindh`
 - `/api/districts/?in_bbox=74.0,31.2,74.7,31.8`
@@ -98,7 +101,7 @@ The Leaflet map was modified to request only the districts within its current vi
 
 ### 4.1 Measurement Results
 
-The response size and number of districts were recorded at different map scales, with the browser Network tab used to measure the transferred data.
+The response size and number of districts were recorded at different map scales using the browser Network tab.
 
 | Map view | Districts returned | Response size |
 |---|---:|---:|
@@ -113,16 +116,19 @@ The results demonstrate that loading data by map extent reduces unnecessary data
 
 At zoom level 9, only 28 of the 160 districts were returned, reducing the response from 935 KB to 139 KB. At zoom level 11, only 3 districts were returned, requiring 20.3 KB.
 
-At zoom level 6, however, 142 districts were visible, so the reduction was relatively small compared with the complete dataset. This is because the map displayed a much larger geographic area.
+At zoom level 6, however, 142 districts were visible, so the reduction was relatively small compared with the complete dataset because the map displayed a much larger geographic area.
 
-### Screenshot 3.1 — Districts at Zoom Level 6
-**File:** `screenshots/CP 3 zoom 6.png`
+### Figure 3.1 — Districts at Zoom Level 6
 
-### Screenshot 3.2 — Districts at Zoom Level 9
-**File:** `screenshots/CP 3 zoom 9.png`
+![Figure 3.1 — Districts at Zoom Level 6](<screenshots/CP 3 zoom 6.png>)
 
-### Screenshot 3.3 — Districts at Zoom Level 11
-**File:** `screenshots/CP 3 zoom 11.png`
+### Figure 3.2 — Districts at Zoom Level 9
+
+![Figure 3.2 — Districts at Zoom Level 9](<screenshots/CP 3 zoom 9.png>)
+
+### Figure 3.3 — Districts at Zoom Level 11
+
+![Figure 3.3 — Districts at Zoom Level 11](<screenshots/CP 3 zoom 11.png>)
 
 ## 5. Checkpoint 4 — Facility Model and Django Admin
 
@@ -141,11 +147,13 @@ The model was registered in Django Admin using `GISModelAdmin`, allowing facilit
 
 The database migration generated a spatial geometry column and a spatial index for the facility geometry. The migration was applied successfully, and facilities were added through the administration interface.
 
-### Screenshot 4.1 — Facility Records in Django Admin
-**File:** `screenshots/CP4 Facilities Admin.png`
+### Figure 4.1 — Facility Records in Django Admin
 
-### Screenshot 4.2 — Facility Geometry and Spatial Index in SQL
-**File:** `screenshots/CP4 SQL Geometry.png`
+![Figure 4.1 — Facility Records in Django Admin](<screenshots/CP4 Facilities Admin.png>)
+
+### Figure 4.2 — Facility Geometry and Spatial Index in SQL
+
+![Figure 4.2 — Facility Geometry and Spatial Index in SQL](<screenshots/CP4 SQL Geometry.png>)
 
 ## 6. Checkpoint 5 — Spatial API and Server-Side Validation
 
@@ -163,7 +171,7 @@ A valid GeoJSON POST request was tested using the NUST location:
 
 - **Name:** IGIS, NUST
 - **Kind:** school
-- **Coordinates:** [72.9906, 33.6423]
+- **Coordinates:** `[72.9906, 33.6423]`
 
 The API returned **HTTP 201 Created**, and the response identified the district as Islamabad.
 
@@ -181,19 +189,23 @@ The geometry validation error for points outside all districts was:
 
 `This point is not inside any district of Pakistan.`
 
-The tests demonstrate that the server validates incoming data before saving it to the database. This prevents invalid geographic locations and unsupported facility categories from being stored.
+These tests demonstrate that the server validates incoming data before saving it to the database.
 
-### Screenshot 5.1 — Successful Facility POST Request
-**File:** `screenshots/CP5 Valid POST.png`
+### Figure 5.1 — Successful Facility POST Request
 
-### Screenshot 5.2 — Invalid Facility Category
-**File:** `screenshots/CP5 Invalid Kind.png`
+![Figure 5.1 — Successful Facility POST Request](<screenshots/CP5 Valid POST.png>)
 
-### Screenshot 5.3 — Point Outside Pakistan
-**File:** `screenshots/CP5 Invalid Sea Point.png`
+### Figure 5.2 — Invalid Facility Category
 
-### Screenshot 5.4 — Reversed Coordinate Order
-**File:** `screenshots/CP5 Reversed Coordinates.png`
+![Figure 5.2 — Invalid Facility Category](<screenshots/CP5 Invalid Kind.png>)
+
+### Figure 5.3 — Point Outside Pakistan
+
+![Figure 5.3 — Point Outside Pakistan](<screenshots/CP5 Invalid Sea Point.png>)
+
+### Figure 5.4 — Reversed Coordinate Order
+
+![Figure 5.4 — Reversed Coordinate Order](<screenshots/CP5 Reversed Coordinates.png>)
 
 ## 7. Checkpoint 6 — Interactive Facility Collection Using Leaflet
 
@@ -209,20 +221,21 @@ The add form sends a GeoJSON POST request to the facility API. Coordinates are s
 
 ### 7.1 Security and Validation Tests
 
-The following tests were performed as part of the map-based collection exercise:
+The following tests were performed:
 
 1. **Adding a facility in the Arabian Sea:** the server-side spatial validation rejects the point because it does not fall within any district of Pakistan.
 
 2. **Displaying a name containing HTML:** a facility name containing `<img src=x onerror=alert(1)>` is displayed as text when `escapeHtml()` is applied.
 
-3. **Testing without HTML escaping:** removing `escapeHtml()` allows the browser to interpret the user-entered value as HTML. This demonstrates a cross-site scripting (XSS) vulnerability. The escaping function was restored after the test.
+3. **Testing without HTML escaping:** removing `escapeHtml()` allows the browser to interpret the user-entered value as HTML, demonstrating a cross-site scripting (XSS) vulnerability. The escaping function was restored after the test.
 
 4. **Testing CSRF protection:** after logging in to Django Admin in the same browser, the map submission works when the `X-CSRFToken` header is included. Removing this header causes the authenticated POST request to fail CSRF validation. The header was restored.
 
 The map also uses `.textContent` to display error messages safely and `bubblingMouseEvents: false` to prevent clicks on facility markers from triggering the map's add-facility click handler.
 
-### Screenshot 6.1 — Interactive Facility Addition Form
-**File:** `screenshots/CP6 Add Form.png`
+### Figure 6.1 — Interactive Facility Addition Form
+
+![Figure 6.1 — Interactive Facility Addition Form](<screenshots/CP6 Add Form.png>)
 
 ## 8. Checkpoint 7 — Finding Facilities Within 25 km
 
@@ -238,12 +251,14 @@ The Leaflet map was also updated so that selecting **Find within 25 km** and cli
 
 The test around NUST returned **11 facilities within 25 km**. The map displayed the search radius and listed the matching facility names.
 
-### Screenshot 7.1 — Facility Search Within 25 km of NUST
-**File:** `screenshots/CP7 25km Search.png`
+### Figure 7.1 — Facility Search Within 25 km of NUST
+
+![Figure 7.1 — Facility Search Within 25 km of NUST](<screenshots/CP7 25km Search.png>)
 
 ## 9. Answers to Laboratory Questions
 
 ### Question 1
+
 **From your Part 3 table: why does loading by view save so much at zoom 9 and so little at zoom 6? What would help at the scale of the whole country?**
 
 At zoom level 9, the map displays a relatively small area around Islamabad, so only 28 of the 160 districts are requested. This reduces the response size from 935 KB to 139 KB. At zoom level 6, a much larger area is visible and 142 districts are returned, so the reduction is much smaller.
@@ -251,6 +266,7 @@ At zoom level 9, the map displays a relatively small area around Islamabad, so o
 At the scale of the whole country, vector tiles or generalized datasets would help. They provide simplified geographic features at smaller scales and avoid repeatedly transferring detailed geometries that are not necessary for a country-wide view.
 
 ### Question 2
+
 **The facility’s district is worked out each time it is sent, instead of being stored. Give one advantage and one cost.**
 
 The main advantage is that the district information remains accurate if district boundaries change because the spatial relationship is calculated dynamically using PostGIS. It also avoids storing duplicate district information in the facility table.
@@ -258,26 +274,30 @@ The main advantage is that the district information remains accurate if district
 The cost is additional spatial-query processing whenever facility data is retrieved, which may increase response time when many facilities are requested.
 
 ### Question 3
+
 **The map already stops you clicking in the sea, so why must the server check the point as well?**
 
-Client-side restrictions can be bypassed by sending requests directly to the API or modifying browser code. Therefore, the server must independently validate every incoming point before saving it. Server-side validation ensures that invalid locations cannot enter the database, regardless of how the request is submitted.
+Client-side restrictions can be bypassed by sending requests directly to the API or modifying browser code. Therefore, the server must independently validate every incoming point before saving it. This ensures that invalid locations cannot enter the database, regardless of how the request is submitted.
 
 ### Question 4
+
 **Why did posting fail only after you logged in to the admin?**
 
 Django REST Framework uses session authentication and enforces CSRF protection for authenticated requests. Logging in to Django Admin creates an authenticated session in the browser. Consequently, POST requests must include a valid CSRF token in the `X-CSRFToken` header. Without that token, Django rejects the request.
 
 ### Question 5
+
 **What happened in step 3 of Part 6.4, and who would it affect on a real site?**
 
 When `escapeHtml()` was removed from the facility popup, the browser could interpret user-entered HTML as actual markup instead of displaying it as plain text. The test input containing an image element and an event handler demonstrated a cross-site scripting (XSS) vulnerability.
 
-On a real website, this could affect other users who view the malicious facility popup. It could allow injected scripts to execute in their browsers, potentially exposing session-related information or performing unwanted actions. Escaping user input prevents it from being interpreted as executable HTML.
+On a real website, this could affect other users who view the malicious facility popup. Injected scripts could execute in their browsers, potentially exposing session-related information or performing unwanted actions. Escaping user input prevents it from being interpreted as executable HTML.
 
 ### Question 6
+
 **What must exist before this API can safely allow DELETE?**
 
-The API must have an authentication system and appropriate authorization permissions so that only logged-in users with the required privileges can delete records. CSRF protection must also be enforced for authenticated session-based requests. Without these controls, any visitor could potentially delete facilities submitted by other users.
+The API must have authentication and appropriate authorization permissions so that only logged-in users with the required privileges can delete records. CSRF protection must also be enforced for authenticated session-based requests. Without these controls, unauthorized users could potentially delete facilities submitted by others.
 
 ## 10. Software and Environment Summary
 
