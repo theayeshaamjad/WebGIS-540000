@@ -20,11 +20,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # GEODJANGO: GDAL, GEOS AND PROJ (WINDOWS / OSGEO4W)
 # ============================================================
 
-
-# ============================================================
-# GEODJANGO: GDAL, GEOS AND PROJ (WINDOWS / OSGEO4W)
-# ============================================================
-
 if os.name == "nt":
     OSGEO4W = r"C:\OSGeo4W"
 
@@ -42,18 +37,14 @@ if os.name == "nt":
         OSGEO4W + r"\bin;" + os.environ["PATH"]
     )
 
-    # Exact DLL files confirmed on this computer.
     GDAL_LIBRARY_PATH = OSGEO4W + r"\bin\gdal313.dll"
     GEOS_LIBRARY_PATH = OSGEO4W + r"\bin\geos_c.dll"
-
 
 
 # ============================================================
 # SECURITY AND DEVELOPMENT SETTINGS
 # ============================================================
 
-# Development-only fallback.
-# Use an environment variable for any deployed project.
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "django-insecure-webgis-lab4-local-development-only"
@@ -61,7 +52,7 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 
 # ============================================================
@@ -75,15 +66,19 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+
+    # Django REST Framework
     "rest_framework",
     "rest_framework_gis",
     "django_filters",
 
-    # GeoDjango spatial functionality
+    # GeoDjango
     "django.contrib.gis",
 
-    # Lab 4 district application
+    # Lab 4: District application
     "districts",
+
+    # Lab 5: Facility application
     "facilities",
 ]
 
@@ -199,8 +194,11 @@ STATIC_URL = "static/"
 # EMAIL
 # ============================================================
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+
+# ============================================================
+# DEFAULT PRIMARY KEY
+# ============================================================
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -1,0 +1,11 @@
+ 
+ 
+ 
+ 
+Web GIS Lab 5: A spatial API: querying and collecting data with GeoDjango  
+Submitted to: Dr. Shahid Nawaz  
+Submitted by: Ayesha Amjad 
+CMS ID: 540000 
+Repository Link: WebGIS-540000/Lab 5 at main · theayeshaamjad/WebGIS-
+540000 · GitHub 
+ 
